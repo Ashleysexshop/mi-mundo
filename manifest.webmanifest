@@ -1,0 +1,2 @@
+{"name":"MI MUNDO","short_name":"MI MUNDO","description":"Agenda inteligente: Silvia, Emma Isabella y Escuela","start_url":"./index.html","scope":"./","display":"standalone","orientation":"portrait","background_color":"#fff1f7","theme_color":"#ec6fa6","lang":"es",
+"icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"icons/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
