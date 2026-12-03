@@ -274,13 +274,14 @@ function beep(kind='campana'){if(!P.sound)return;try{AC=AC||new(window.AudioCont
 const S={campana:[[1047,0,.35],[1319,.25,.35],[1568,.5,.6]],nana:[[523,0,.5],[659,.45,.5],[784,.9,.5],[659,1.35,.7]],timbre:[[880,0,.15],[880,.25,.15],[880,.5,.15],[1175,.75,.3]],pulso:[[660,0,.2],[660,.35,.2],[660,.7,.2]]};
 const T={campana:'sine',nana:'triangle',timbre:'square',pulso:'sawtooth'},t0=AC.currentTime,sq=kind==='timbre'||kind==='pulso';
 (S[kind]||S.campana).forEach(([f,s,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=T[kind]||'sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0+s);g.gain.linearRampToValueAtTime(sq?.06:.2,t0+s+.03);g.gain.exponentialRampToValueAtTime(.0001,t0+s+d);o.connect(g);g.connect(AC.destination);o.start(t0+s);o.stop(t0+s+d+.05)})}catch(e){}}
-const TTS='speechSynthesis'in window;
+const NTTS=()=>{try{return window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.Plugins&&Capacitor.Plugins.TextToSpeech||null}catch(e){return null}};
+const TTS='speechSynthesis'in window||!!NTTS();
 const V={q:[],on:false,
-voices(){return TTS?speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang)):[]},
-speak(text){if(!TTS||!P.sound)return false;this.stop();const parts=String(text).replace(/\s+/g,' ').match(/[^.!?;:]+[.!?;:]*/g)||[text];const vs=this.voices();
+voices(){return TTS&&window.speechSynthesis?speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang)):[]},
+speak(text){if(!TTS||!P.sound)return false;const NT=NTTS();if(NT){this.stop();this.non=true;const my=this.tk=(this.tk||0)+1;NT.speak({text:String(text).replace(/\s+/g,' '),lang:'es-MX',rate:+P.rate||1,pitch:1,volume:+P.vol||1,category:'ambient',queueStrategy:0}).then(()=>{if(this.tk===my)this.non=false}).catch(()=>{if(this.tk===my)this.non=false});return true}this.stop();const parts=String(text).replace(/\s+/g,' ').match(/[^.!?;:]+[.!?;:]*/g)||[text];const vs=this.voices();
 this.on=true;parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p.trim());u.lang='es-MX';u.rate=P.rate;u.volume=P.vol;const v=vs.find(x=>x.voiceURI===P.voice)||vs.find(x=>/MX|US|419/i.test(x.lang))||vs[0];if(v)u.voice=v;if(i===parts.length-1)u.onend=()=>{this.on=false};speechSynthesis.speak(u)});return true},
-pause(){TTS&&speechSynthesis.pause()},resume(){TTS&&speechSynthesis.resume()},stop(){if(TTS){speechSynthesis.cancel();this.on=false}}};
-if(TTS)speechSynthesis.onvoiceschanged=()=>{};
+pause(){const NT=NTTS();if(NT){this.stop();return}window.speechSynthesis&&speechSynthesis.pause()},resume(){window.speechSynthesis&&speechSynthesis.resume()},stop(){const NT=NTTS();if(NT){this.tk=(this.tk||0)+1;this.non=false;try{NT.stop()}catch(e){}}if(window.speechSynthesis){speechSynthesis.cancel()}this.on=false}};
+if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
 
 /* ================= 6. AVATARES SVG ================= */
 const eyesS=m=>m==='sleep'?'<path d="M49 58q5 5 10 0M71 58q5 5 10 0" stroke="#3a2a2a" stroke-width="2.5" fill="none" stroke-linecap="round"/>':'<g class="eyes"><circle cx="54" cy="58" r="3.8" fill="#2b2340"/><circle cx="76" cy="58" r="3.8" fill="#2b2340"/><circle cx="55.2" cy="56.7" r="1.3" fill="#fff"/><circle cx="77.2" cy="56.7" r="1.3" fill="#fff"/></g>';
@@ -1518,6 +1519,7 @@ A.blCasoPick=t=>{const R=S.run,cs=R.cs;if(cs.sel!=null)return;cs.sel=+t.dataset.
 A.blEx=t=>{const R=S.run,q=R.qs[R.ei];if(q.sel!=null)return;q.sel=+t.dataset.p;const ok=q.idx[q.sel]===q.a;R.res[R.ei]=ok;R.lastOk=ok;beep(ok?'pulso':'nana');render();if(P.autoRead&&TTS)V.speak((ok?'Correcto. ':'La respuesta correcta es: '+q.o[q.a]+'. ')+q.e)};
 A.blSay=()=>{const R=S.run;if(!R||R.type!=='bl'||!TTS||!P.sound){toast('Voz no disponible: lee el resumen en pantalla');return}V.stop();
 const ss=R.b.sum.match(/[^.!?]+[.!?]+/g)||[R.b.sum],vs=V.voices();
+const NT=NTTS();if(NT){const my=V.tk=(V.tk||0)+1;V.non=true;avSpeaking(true);(async()=>{for(let i=0;i<ss.length&&V.tk===my;i++){$$('.sent').forEach(e=>e.classList.remove('say'));const e=document.getElementById('sent'+i);if(e)e.classList.add('say');try{await NT.speak({text:ss[i].trim(),lang:'es-MX',rate:+P.rate||1,pitch:1,volume:+P.vol||1,category:'ambient',queueStrategy:0})}catch(x){break}}$$('.sent').forEach(e=>e.classList.remove('say'));if(V.tk===my)V.non=false})();return}
 ss.forEach((s,i)=>{const u=new SpeechSynthesisUtterance(s.trim());u.lang='es-MX';u.rate=P.rate;u.volume=P.vol;const v=vs.find(x=>x.voiceURI===P.voice)||vs.find(x=>/MX|US|419/i.test(x.lang))||vs[0];if(v)u.voice=v;
 u.onstart=()=>{$$('.sent').forEach(e=>e.classList.remove('say'));const e=document.getElementById('sent'+i);if(e)e.classList.add('say')};if(i===ss.length-1)u.onend=()=>{$$('.sent').forEach(e=>e.classList.remove('say'))};speechSynthesis.speak(u)});avSpeaking(true)};
 A.blEnd=()=>{const R=S.run;V.stop();const pct=R.pct||0;S.run=null;S.ac='bloques';toast(`🩺 Tema terminado · ${pct}%`);render();scrollTo(0,0)};
@@ -1666,7 +1668,7 @@ const _avatar0=avatar;
 avatar=function(kind,m='ok'){return(kind==='det'||kind==='escuela'||kind==='prof')?profAv(m):_avatar0(kind,m)};
 function avSpeaking(on){$$('.pav').forEach(e=>e.classList.toggle('speaking',!!on))}
 const _vSpeak=V.speak.bind(V);V.speak=function(t){const r=_vSpeak(t);if(r)avSpeaking(true);return r};
-setInterval(()=>{if(TTS&&!speechSynthesis.speaking&&!speechSynthesis.pending)avSpeaking(false)},700);
+setInterval(()=>{if(TTS&&!V.non&&!(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending)))avSpeaking(false)},700);
 /* ================= PUENTE NATIVO (solo dentro de la app Android con Capacitor) =================
    Programa las alarmas como notificaciones locales del sistema para que suenen con la app cerrada.
    En el navegador normal no hace nada. */
